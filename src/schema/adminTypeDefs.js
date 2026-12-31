@@ -185,7 +185,7 @@ const adminTypeDefs = gql`
     createCollarCharm(input: CollarCharmInput!): CollarCharm!
     updateCollarCharm(id: ID!, input: CollarCharmInput!): CollarCharm!
     deleteCollarCharm(id: ID!): Boolean!
-    getCharmUploadUrl(filename: String!, contentType: String!): UploadUrlPayload!
+    getCharmUploadUrl(filename: String!, contentType: String!, contentLength: Int!): UploadUrlPayload!
 
     setCollarCharmAvailable(id: ID!, available: Boolean!): CollarCharm!
     setCharmCategoryAvailable(id: ID!, available: Boolean!): CharmCategory!
@@ -202,7 +202,7 @@ const adminTypeDefs = gql`
     createFloorFinish(input: FloorFinishInput!): FloorFinish!
     updateFloorFinish(id: ID!, input: FloorFinishInput!): FloorFinish!
     deleteFloorFinish(id: ID!): Boolean!
-    getFloorFinishTextureUploadUrl(filename: String!, contentType: String!): UploadUrlPayload!
+    getFloorFinishTextureUploadUrl(filename: String!, contentType: String!, contentLength: Int!): UploadUrlPayload!
 
     createWallType(input: WallTypeInput!): WallType!
     updateWallType(id: ID!, input: WallTypeInput!): WallType!
@@ -211,13 +211,13 @@ const adminTypeDefs = gql`
     createWallFinish(input: WallFinishInput!): WallFinish!
     updateWallFinish(id: ID!, input: WallFinishInput!): WallFinish!
     deleteWallFinish(id: ID!): Boolean!
-    getWallFinishTextureUploadUrl(filename: String!, contentType: String!): UploadUrlPayload!
+    getWallFinishTextureUploadUrl(filename: String!, contentType: String!, contentLength: Int!): UploadUrlPayload!
 
     createFurnitureDesign(input: FurnitureDesignInput!): FurnitureDesign!
     updateFurnitureDesign(id: ID!, input: FurnitureDesignInput!): FurnitureDesign!
     deleteFurnitureDesign(id: ID!): Boolean!
-    getFurnitureGlbUploadUrl(filename: String!, contentType: String!): UploadUrlPayload!
-    getFurnitureThumbnailUploadUrl(filename: String!, contentType: String!): UploadUrlPayload!
+    getFurnitureGlbUploadUrl(filename: String!, contentType: String!, contentLength: Int!): UploadUrlPayload!
+    getFurnitureThumbnailUploadUrl(filename: String!, contentType: String!, contentLength: Int!): UploadUrlPayload!
   }
 `
 

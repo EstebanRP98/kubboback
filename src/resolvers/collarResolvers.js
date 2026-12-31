@@ -5,6 +5,7 @@ import CollarCategory from '../models/CollarCategory.js'
 import CollarPricing from '../models/CollarPricing.js'
 import DraftOrder from '../models/DraftOrder.js'
 import { generateCollarCode } from '../lib/collarCode.js'
+import { createRateLimiter, getClientIp } from '../lib/clientIp.js'
 import { generatePresignedUrl, generatePresignedGetUrl, isS3Key } from '../lib/s3.js'
 
 // Helper: resolve the categories array for a charm (multi-cat or legacy single-cat)
@@ -33,6 +34,9 @@ function checkRateLimit(ip) {
 }
 
 const ALLOWED_PREFIXES = ['drafts/snapshots/']
+
+// Límite por IP de la subida pública heredada getUploadUrl: 10 por hora (igual que la ruta nueva de /collar).
+const uploadRateLimiter = createRateLimiter({ limit: 10, windowMs: 60 * 60_000 })
 
 // Extract S3 key from a presigned URL (or return value if already a key)
 function extractS3Key(value) {
@@ -122,9 +126,7 @@ const collarResolvers = {
       if (input._trap) throw new Error('Solicitud inválida')
 
       // Rate limit by IP
-      const ip = req?.headers?.['x-forwarded-for']?.split(',')[0]?.trim()
-        || req?.socket?.remoteAddress
-        || 'unknown'
+      const ip = getClientIp(req)
       checkRateLimit(ip)
 
       // Server-side price validation
@@ -172,7 +174,12 @@ const collarResolvers = {
       return draft
     },
 
-    getUploadUrl: async (_, { filename, contentType }) => {
+    // Heredada: la usa el front actual de /collar. Se mantiene pública y sin cambios de formato
+    // hasta que el front pase a POST /collar/upload-url; después se podrá retirar.
+    getUploadUrl: async (_, { filename, contentType }, { req }) => {
+      if (!uploadRateLimiter.hit(getClientIp(req)).allowed) {
+        throw new Error('Demasiadas subidas. Intenta más tarde.')
+      }
       const allowed = ALLOWED_PREFIXES.some(p => filename.startsWith(p))
       if (!allowed) throw new Error('Ruta de archivo no permitida')
 

@@ -7,6 +7,10 @@ import { ApolloServer } from 'apollo-server-express'
 import mongoose from 'mongoose'
 import cors from 'cors'
 
+import { corsOptions } from './lib/cors.js'
+import { adminLoginRateLimit } from './middleware/adminLoginRateLimit.js'
+import { collarUploadRouter } from './routes/collarUpload.js'
+
 import typeDefs from './schema/typeDefs.js'
 import charmTypeDefs from './schema/charmTypeDefs.js'
 import furnitureTypeDefs from './schema/furnitureTypeDefs.js'
@@ -26,8 +30,14 @@ import libraryResolvers from './resolvers/libraryResolvers.js'
 import { getAdminFromToken } from './middleware/auth.js'
 
 const app = express()
-app.use(cors())
-app.use(express.json()) // necesario para leer req en context
+app.use(cors(corsOptions())) // solo orígenes permitidos (ver src/lib/cors.js)
+app.use(express.json({ limit: '1mb' })) // necesario para leer req en context; body máximo 1 MB
+
+// Subida pública limitada de la foto del borrador de /collar
+app.use('/collar', collarUploadRouter)
+
+// Límite de intentos de adminLogin (5 por minuto por IP)
+app.use('/graphql', adminLoginRateLimit)
 
 const resolvers = {
   Query: {
@@ -47,7 +57,11 @@ const resolvers = {
   },
 }
 
+// La introspección queda apagada solo cuando NODE_ENV=production.
+const isProduction = process.env.NODE_ENV === 'production'
+
 const server = new ApolloServer({
+  introspection: !isProduction,
   typeDefs: [typeDefs, charmTypeDefs, furnitureTypeDefs, collarTypeDefs, muebleTypeDefs, adminTypeDefs, libraryTypeDefs],
   resolvers,
   context: ({ req }) => ({
@@ -57,7 +71,7 @@ const server = new ApolloServer({
 })
 
 await server.start()
-server.applyMiddleware({ app, path: '/graphql' })
+server.applyMiddleware({ app, path: '/graphql', cors: false, bodyParserConfig: false }) // CORS y body ya los maneja Express arriba
 
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {
