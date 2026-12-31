@@ -1,6 +1,5 @@
 import { S3Client, PutObjectCommand, CopyObjectCommand, DeleteObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
-import { createPresignedPost } from '@aws-sdk/s3-presigned-post'
 
 const s3 = new S3Client({
   region: process.env.AWS_REGION || 'us-east-1',
@@ -48,24 +47,15 @@ export async function generatePresignedUrl(key, contentType, expiresIn = 300, co
   return url
 }
 
-// Subida pública del borrador de /collar: POST prefirmado con rango de tamaño.
+// Subida pública del borrador de /collar: PUT prefirmado con tipo y tamaño exactos firmados.
 export const COLLAR_DRAFT_PREFIX = 'drafts/collar/'
 export const COLLAR_DRAFT_MAX_BYTES = 5 * 1024 * 1024 // 5 MB
 export const COLLAR_DRAFT_EXPIRES_IN = 300            // 5 minutos
 
-export async function generateCollarDraftUploadPost(key, contentType) {
+export async function generateCollarDraftUploadUrl(key, contentType, contentLength) {
   if (!key.startsWith(COLLAR_DRAFT_PREFIX)) throw new Error('Ruta de archivo no permitida')
-  return createPresignedPost(s3, {
-    Bucket: BUCKET,
-    Key:    key,
-    Expires: COLLAR_DRAFT_EXPIRES_IN,
-    Fields: { 'Content-Type': contentType },
-    Conditions: [
-      ['content-length-range', 1, COLLAR_DRAFT_MAX_BYTES],
-      ['eq', '$Content-Type', contentType],
-      ['eq', '$key', key],
-    ],
-  })
+  const size = checkContentLength(contentLength, COLLAR_DRAFT_MAX_BYTES)
+  return generatePresignedUrl(key, contentType, COLLAR_DRAFT_EXPIRES_IN, size)
 }
 
 export async function moveObject(sourceKey, destKey) {

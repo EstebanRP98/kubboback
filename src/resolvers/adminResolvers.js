@@ -21,6 +21,7 @@ import {
 import { SHAPES } from '../lib/muebleGeometry.js'
 import { generatePresignedUrl, generatePresignedGetUrl, isS3Key, moveObject, checkContentLength, MAX_IMAGE_BYTES, MAX_MODEL_BYTES } from '../lib/s3.js'
 import { requireAdmin } from '../middleware/auth.js'
+import { beginLoginAttempt, blockLogin } from '../lib/adminLoginUserLimit.js'
 
 // Helper: resolve the categories array for a charm (multi-cat or legacy single-cat)
 function getCharmCategories(charm) {
@@ -202,17 +203,34 @@ const adminResolvers = {
   },
 
   Mutation: {
-    adminLogin: async (_, { username, password }) => {
-      const user = await AdminUser.findOne({ username })
-      if (!user) throw new Error('Credenciales inválidas')
-      const valid = await bcrypt.compare(password, user.passwordHash)
-      if (!valid) throw new Error('Credenciales inválidas')
-      const token = jwt.sign(
-        { sub: user._id.toString(), username: user.username },
-        process.env.JWT_SECRET,
-        { expiresIn: '8h' }
-      )
-      return { token, username: user.username }
+    adminLogin: async (_, { username, password }, { req } = {}) => {
+      let finish
+      try {
+        finish = beginLoginAttempt(username)
+      } catch (err) {
+        return blockLogin(req, err)
+      }
+      try {
+        const user = await AdminUser.findOne({ username })
+        if (!user) {
+          finish('failure')
+          throw new Error('Credenciales inválidas')
+        }
+        const valid = await bcrypt.compare(password, user.passwordHash)
+        if (!valid) {
+          finish('failure')
+          throw new Error('Credenciales inválidas')
+        }
+        const token = jwt.sign(
+          { sub: user._id.toString(), username: user.username },
+          process.env.JWT_SECRET,
+          { expiresIn: '8h' }
+        )
+        finish('success')
+        return { token, username: user.username }
+      } finally {
+        finish('error') // no hace nada si el intento ya se registró
+      }
     },
 
     confirmOrder: async (_, { code, adminNotes }, context) => {

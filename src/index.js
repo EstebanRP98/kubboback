@@ -17,6 +17,7 @@ import { corsOptions } from './lib/cors.js'
 import { adminLoginRateLimit } from './middleware/adminLoginRateLimit.js'
 import { collarUploadRouter } from './routes/collarUpload.js'
 import { formatGraphQLError, httpErrorHandler } from './lib/errors.js'
+import { adminLoginStatusPlugin } from './lib/adminLoginUserLimit.js'
 
 import typeDefs from './schema/typeDefs.js'
 import charmTypeDefs from './schema/charmTypeDefs.js'
@@ -86,7 +87,7 @@ const server = new ApolloServer({
   nodeEnv: 'production',
   debug: false, // sin stacktraces en las respuestas (Apollo 3 usa "debug")
   formatError: formatGraphQLError,
-  plugins: [ApolloServerPluginLandingPageDisabled()],
+  plugins: [ApolloServerPluginLandingPageDisabled(), adminLoginStatusPlugin],
   typeDefs: [typeDefs, charmTypeDefs, furnitureTypeDefs, collarTypeDefs, muebleTypeDefs, adminTypeDefs, libraryTypeDefs],
   resolvers,
   context: ({ req }) => ({
