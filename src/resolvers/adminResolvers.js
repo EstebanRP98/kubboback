@@ -303,7 +303,7 @@ const adminResolvers = {
     },
     updateCollarColor: async (_, { id, input }, context) => {
       requireAdmin(context)
-      return CollarColor.findByIdAndUpdate(id, input, { new: true })
+      return CollarColor.findByIdAndUpdate(id, input, { returnDocument: 'after' })
     },
     deleteCollarColor: async (_, { id }, context) => {
       requireAdmin(context)
@@ -318,7 +318,7 @@ const adminResolvers = {
     },
     updateCollarDesign: async (_, { id, input }, context) => {
       requireAdmin(context)
-      return CollarDesign.findByIdAndUpdate(id, input, { new: true })
+      return CollarDesign.findByIdAndUpdate(id, input, { returnDocument: 'after' })
     },
     deleteCollarDesign: async (_, { id }, context) => {
       requireAdmin(context)
@@ -345,7 +345,7 @@ const adminResolvers = {
       const categories = input.categories?.length
         ? input.categories
         : (input.category ? [input.category] : [])
-      const charm = await CollarCharm.findByIdAndUpdate(id, { ...input, imageUrl, categories }, { new: true })
+      const charm = await CollarCharm.findByIdAndUpdate(id, { ...input, imageUrl, categories }, { returnDocument: 'after' })
       const obj = charm.toObject({ virtuals: true })
       obj.categories = getCharmCategories(charm)
       if (obj.imageUrl && isS3Key(obj.imageUrl)) obj.imageUrl = await generatePresignedGetUrl(obj.imageUrl)
@@ -369,7 +369,7 @@ const adminResolvers = {
 
     setCollarCharmAvailable: async (_, { id, available }, context) => {
       requireAdmin(context)
-      const charm = await CollarCharm.findByIdAndUpdate(id, { available }, { new: true })
+      const charm = await CollarCharm.findByIdAndUpdate(id, { available }, { returnDocument: 'after' })
       const obj = charm.toObject({ virtuals: true })
       obj.categories = getCharmCategories(charm)
       if (obj.imageUrl && isS3Key(obj.imageUrl)) obj.imageUrl = await generatePresignedGetUrl(obj.imageUrl)
@@ -378,7 +378,7 @@ const adminResolvers = {
 
     setCharmCategoryAvailable: async (_, { id, available }, context) => {
       requireAdmin(context)
-      return CollarCategory.findByIdAndUpdate(id, { available }, { new: true })
+      return CollarCategory.findByIdAndUpdate(id, { available }, { returnDocument: 'after' })
     },
 
     // ── Category CRUD ────────────────────────────────────────────
@@ -389,7 +389,7 @@ const adminResolvers = {
     },
     renameCharmCategory: async (_, { id, name }, context) => {
       requireAdmin(context)
-      return CollarCategory.findByIdAndUpdate(id, { name: name.trim() }, { new: true })
+      return CollarCategory.findByIdAndUpdate(id, { name: name.trim() }, { returnDocument: 'after' })
     },
     deleteCharmCategory: async (_, { id }, context) => {
       requireAdmin(context)
@@ -496,7 +496,7 @@ const adminResolvers = {
     },
     updateAmbient: async (_, { id, input }, context) => {
       requireAdmin(context)
-      return serializeAmbient(await Ambient.findByIdAndUpdate(id, input, { new: true }))
+      return serializeAmbient(await Ambient.findByIdAndUpdate(id, input, { returnDocument: 'after' }))
     },
     deleteAmbient: async (_, { id }, context) => {
       requireAdmin(context)
@@ -515,7 +515,7 @@ const adminResolvers = {
       requireAdmin(context)
       checkScope(input.scope)
       const textureUrl = input.textureUrl ? extractS3Key(input.textureUrl) : ''
-      return serializeFinish(await FloorFinish.findByIdAndUpdate(id, { ...input, textureUrl }, { new: true }))
+      return serializeFinish(await FloorFinish.findByIdAndUpdate(id, { ...input, textureUrl }, { returnDocument: 'after' }))
     },
     deleteFloorFinish: async (_, { id }, context) => {
       requireAdmin(context)
@@ -540,7 +540,7 @@ const adminResolvers = {
     },
     updateWallType: async (_, { id, input }, context) => {
       requireAdmin(context)
-      return serializeWallType(await WallType.findByIdAndUpdate(id, cleanWallTypeInput(input), { new: true }))
+      return serializeWallType(await WallType.findByIdAndUpdate(id, cleanWallTypeInput(input), { returnDocument: 'after' }))
     },
     deleteWallType: async (_, { id }, context) => {
       requireAdmin(context)
@@ -559,7 +559,7 @@ const adminResolvers = {
       requireAdmin(context)
       const textureUrl = input.textureUrl ? extractS3Key(input.textureUrl) : ''
       checkScope(input.scope)
-      return serializeFinish(await WallFinish.findByIdAndUpdate(id, { ...input, textureUrl }, { new: true }))
+      return serializeFinish(await WallFinish.findByIdAndUpdate(id, { ...input, textureUrl }, { returnDocument: 'after' }))
     },
     deleteWallFinish: async (_, { id }, context) => {
       requireAdmin(context)
@@ -594,7 +594,7 @@ const adminResolvers = {
       checkScope(input.scope)
       if (input.mount != null && !['wall', 'floor'].includes(input.mount)) throw new Error('Tipo de mueble no válido')
       if (input.colorParts) input = { ...input, colorParts: cleanColorParts(input.colorParts) }
-      return serializeDesign(await FurnitureDesign.findByIdAndUpdate(id, { ...input, glbUrl, thumbnailUrl }, { new: true }))
+      return serializeDesign(await FurnitureDesign.findByIdAndUpdate(id, { ...input, glbUrl, thumbnailUrl }, { returnDocument: 'after' }))
     },
     deleteFurnitureDesign: async (_, { id }, context) => {
       requireAdmin(context)
