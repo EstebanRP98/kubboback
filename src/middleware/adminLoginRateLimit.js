@@ -29,6 +29,11 @@ export function requestHasAdminLogin(body) {
 // Solo limita la operación adminLogin; el resto de /graphql pasa sin cambios.
 export function adminLoginRateLimit(req, res, next) {
   if (req.method !== 'POST' || !requestHasAdminLogin(req.body)) return next()
+  // Solo la cantidad de valores, para diagnosticar la cadena de proxies. No se registran IPs ni usuarios.
+  const xff = req.headers['x-forwarded-for']
+  const xffCount = typeof xff === 'string' ? xff.split(',').filter(v => v.trim()).length : 0
+  console.log(`[adminLogin] xff_count=${xffCount}`)
+  // Límite por IP como respaldo; el límite principal por usuario está en adminLoginUserLimit.js.
   const { allowed, retryAfterSec } = limiter.hit(getClientIp(req))
   if (allowed) return next()
   res.set('Retry-After', String(retryAfterSec))
