@@ -242,7 +242,7 @@ const muebleTypeDefs = gql`
 
   extend type Mutation {
     createDraftMuebleOrder(input: CreateDraftMuebleOrderInput!): DraftMuebleOrder!
-    getMuebleUploadUrl(filename: String!, contentType: String!): UploadUrlPayload!
+    getMuebleUploadUrl(filename: String!, contentType: String!, contentLength: Int!): UploadUrlPayload!
   }
 `
 

@@ -19,7 +19,7 @@ import {
   serializeAmbient, serializeWallType, serializeFinish, serializeDesign, serializeDraft, signS3Value,
 } from '../lib/muebleSerialize.js'
 import { SHAPES } from '../lib/muebleGeometry.js'
-import { generatePresignedUrl, generatePresignedGetUrl, isS3Key, moveObject } from '../lib/s3.js'
+import { generatePresignedUrl, generatePresignedGetUrl, isS3Key, moveObject, checkContentLength, MAX_IMAGE_BYTES, MAX_MODEL_BYTES } from '../lib/s3.js'
 import { requireAdmin } from '../middleware/auth.js'
 
 // Helper: resolve the categories array for a charm (multi-cat or legacy single-cat)
@@ -338,12 +338,13 @@ const adminResolvers = {
       await CollarCharm.findByIdAndDelete(id)
       return true
     },
-    getCharmUploadUrl: async (_, { filename, contentType }, context) => {
+    getCharmUploadUrl: async (_, { filename, contentType, contentLength }, context) => {
       requireAdmin(context)
       const allowedTypes = ['image/png', 'image/jpeg', 'image/webp']
       if (!allowedTypes.includes(contentType)) throw new Error('Tipo de archivo no permitido')
       if (!filename.startsWith('charms/')) throw new Error('Ruta de archivo no permitida')
-      const uploadUrl = await generatePresignedUrl(filename, contentType)
+      const size = checkContentLength(contentLength, MAX_IMAGE_BYTES)
+      const uploadUrl = await generatePresignedUrl(filename, contentType, 300, size)
       const publicUrl = await generatePresignedGetUrl(filename, 300)
       return { uploadUrl, publicUrl, key: filename }
     },
@@ -503,12 +504,13 @@ const adminResolvers = {
       await FloorFinish.findByIdAndDelete(id)
       return true
     },
-    getFloorFinishTextureUploadUrl: async (_, { filename, contentType }, context) => {
+    getFloorFinishTextureUploadUrl: async (_, { filename, contentType, contentLength }, context) => {
       requireAdmin(context)
       const allowedTypes = ['image/png', 'image/jpeg', 'image/webp']
       if (!allowedTypes.includes(contentType)) throw new Error('Tipo de archivo no permitido')
       if (!filename.startsWith('floor-finishes/') || filename.includes('..')) throw new Error('Ruta de archivo no permitida')
-      const uploadUrl = await generatePresignedUrl(filename, contentType)
+      const size = checkContentLength(contentLength, MAX_IMAGE_BYTES)
+      const uploadUrl = await generatePresignedUrl(filename, contentType, 300, size)
       const publicUrl = await generatePresignedGetUrl(filename, 300)
       return { uploadUrl, publicUrl, key: filename }
     },
@@ -546,12 +548,13 @@ const adminResolvers = {
       await WallFinish.findByIdAndDelete(id)
       return true
     },
-    getWallFinishTextureUploadUrl: async (_, { filename, contentType }, context) => {
+    getWallFinishTextureUploadUrl: async (_, { filename, contentType, contentLength }, context) => {
       requireAdmin(context)
       const allowedTypes = ['image/png', 'image/jpeg', 'image/webp']
       if (!allowedTypes.includes(contentType)) throw new Error('Tipo de archivo no permitido')
       if (!filename.startsWith('wall-finishes/')) throw new Error('Ruta de archivo no permitida')
-      const uploadUrl = await generatePresignedUrl(filename, contentType)
+      const size = checkContentLength(contentLength, MAX_IMAGE_BYTES)
+      const uploadUrl = await generatePresignedUrl(filename, contentType, 300, size)
       const publicUrl = await generatePresignedGetUrl(filename, 300)
       return { uploadUrl, publicUrl, key: filename }
     },
@@ -580,21 +583,23 @@ const adminResolvers = {
       await FurnitureDesign.findByIdAndDelete(id)
       return true
     },
-    getFurnitureGlbUploadUrl: async (_, { filename, contentType }, context) => {
+    getFurnitureGlbUploadUrl: async (_, { filename, contentType, contentLength }, context) => {
       requireAdmin(context)
       const allowedTypes = ['model/gltf-binary', 'application/octet-stream']
       if (!allowedTypes.includes(contentType)) throw new Error('Tipo de archivo no permitido')
       if (!filename.startsWith('furniture/')) throw new Error('Ruta de archivo no permitida')
-      const uploadUrl = await generatePresignedUrl(filename, contentType)
+      const size = checkContentLength(contentLength, MAX_MODEL_BYTES)
+      const uploadUrl = await generatePresignedUrl(filename, contentType, 300, size)
       const publicUrl = await generatePresignedGetUrl(filename, 300)
       return { uploadUrl, publicUrl, key: filename }
     },
-    getFurnitureThumbnailUploadUrl: async (_, { filename, contentType }, context) => {
+    getFurnitureThumbnailUploadUrl: async (_, { filename, contentType, contentLength }, context) => {
       requireAdmin(context)
       const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
       if (!allowedTypes.includes(contentType)) throw new Error('Tipo de archivo no permitido')
       if (!filename.startsWith('furniture/')) throw new Error('Ruta de archivo no permitida')
-      const uploadUrl = await generatePresignedUrl(filename, contentType)
+      const size = checkContentLength(contentLength, MAX_IMAGE_BYTES)
+      const uploadUrl = await generatePresignedUrl(filename, contentType, 300, size)
       const publicUrl = await generatePresignedGetUrl(filename, 300)
       return { uploadUrl, publicUrl, key: filename }
     },

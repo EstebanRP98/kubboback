@@ -1,3 +1,4 @@
+import { getClientIp } from '../lib/clientIp.js'
 import Ambient from '../models/Ambient.js'
 import WallType from '../models/WallType.js'
 import WallFinish from '../models/WallFinish.js'
@@ -5,7 +6,8 @@ import FloorFinish from '../models/FloorFinish.js'
 import FurnitureDesign from '../models/FurnitureDesign.js'
 import DraftMuebleOrder from '../models/DraftMuebleOrder.js'
 import { generateMuebleCode } from '../lib/muebleCode.js'
-import { generatePresignedUrl, generatePresignedGetUrl, isS3Key } from '../lib/s3.js'
+import { generatePresignedUrl, generatePresignedGetUrl, isS3Key, checkContentLength, MAX_IMAGE_BYTES } from '../lib/s3.js'
+import { requireAdmin } from '../middleware/auth.js'
 import {
   serializeAmbient, serializeWallType, serializeFinish, serializeDesign, serializeDraft,
 } from '../lib/muebleSerialize.js'
@@ -150,9 +152,7 @@ const muebleResolvers = {
       if (input._trap) throw new Error('Solicitud inválida')
 
       // Rate limit by IP
-      const ip = req?.headers?.['x-forwarded-for']?.split(',')[0]?.trim()
-        || req?.socket?.remoteAddress
-        || 'unknown'
+      const ip = getClientIp(req)
       checkRateLimit(ip)
 
       if (!input.items.length) throw new Error('Coloca al menos un mueble antes de continuar.')
@@ -253,14 +253,17 @@ const muebleResolvers = {
       return serializeDraft(draft)
     },
 
-    getMuebleUploadUrl: async (_, { filename, contentType }) => {
+    // Solo admin (biblioteca «Inspírate»): exige JWT de admin y tamaño firmado.
+    getMuebleUploadUrl: async (_, { filename, contentType, contentLength }, context) => {
+      requireAdmin(context)
       const allowed = ALLOWED_PREFIXES.some(p => filename.startsWith(p))
       if (!allowed || filename.includes('..')) throw new Error('Ruta de archivo no permitida')
 
       const allowedTypes = ['image/png', 'image/jpeg', 'image/webp']
       if (!allowedTypes.includes(contentType)) throw new Error('Tipo de archivo no permitido')
+      const size = checkContentLength(contentLength, MAX_IMAGE_BYTES)
 
-      const uploadUrl = await generatePresignedUrl(filename, contentType)
+      const uploadUrl = await generatePresignedUrl(filename, contentType, 300, size)
       // publicUrl is a short-lived presigned GET for immediate preview only
       const publicUrl = await generatePresignedGetUrl(filename, 300)
       return { uploadUrl, publicUrl, key: filename }
