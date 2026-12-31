@@ -33,6 +33,19 @@ export async function moveObject(sourceKey, destKey) {
   }))
 }
 
+/** Copia un objeto (el original queda intacto). */
+export async function copyObject(sourceKey, destKey) {
+  await s3.send(new CopyObjectCommand({
+    Bucket:     BUCKET,
+    CopySource: `${BUCKET}/${sourceKey}`,
+    Key:        destKey,
+  }))
+}
+
+export async function deleteObject(key) {
+  await s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: key }))
+}
+
 export async function generatePresignedGetUrl(key, expiresIn = 3600) {
   const command = new GetObjectCommand({ Bucket: BUCKET, Key: key })
   return getSignedUrl(s3, command, { expiresIn })

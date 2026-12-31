@@ -13,6 +13,7 @@ import furnitureTypeDefs from './schema/furnitureTypeDefs.js'
 import collarTypeDefs from './schema/collarTypeDefs.js'
 import muebleTypeDefs from './schema/muebleTypeDefs.js'
 import adminTypeDefs from './schema/adminTypeDefs.js'
+import libraryTypeDefs from './schema/libraryTypeDefs.js'
 
 import businessResolvers from './resolvers/businessResolvers.js'
 import charmResolvers from './resolvers/charmResolvers.js'
@@ -20,6 +21,7 @@ import furnitureResolvers from './resolvers/furnitureResolvers.js'
 import collarResolvers from './resolvers/collarResolvers.js'
 import muebleResolvers from './resolvers/muebleResolvers.js'
 import adminResolvers from './resolvers/adminResolvers.js'
+import libraryResolvers from './resolvers/libraryResolvers.js'
 
 import { getAdminFromToken } from './middleware/auth.js'
 
@@ -35,16 +37,18 @@ const resolvers = {
     ...collarResolvers.Query,
     ...muebleResolvers.Query,
     ...adminResolvers.Query,
+    ...libraryResolvers.Query,
   },
   Mutation: {
     ...collarResolvers.Mutation,
     ...muebleResolvers.Mutation,
     ...adminResolvers.Mutation,
+    ...libraryResolvers.Mutation,
   },
 }
 
 const server = new ApolloServer({
-  typeDefs: [typeDefs, charmTypeDefs, furnitureTypeDefs, collarTypeDefs, muebleTypeDefs, adminTypeDefs],
+  typeDefs: [typeDefs, charmTypeDefs, furnitureTypeDefs, collarTypeDefs, muebleTypeDefs, adminTypeDefs, libraryTypeDefs],
   resolvers,
   context: ({ req }) => ({
     req,

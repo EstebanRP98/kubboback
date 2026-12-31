@@ -31,7 +31,7 @@ function checkRateLimit(ip) {
   entry.count++
 }
 
-const SNAPSHOT_PREFIX = 'drafts/mueble-snapshots/'
+export const SNAPSHOT_PREFIX = 'drafts/mueble-snapshots/'
 const ALLOWED_PREFIXES = [SNAPSHOT_PREFIX]
 
 // Extract S3 key from a presigned URL (or return value if already a key)
@@ -47,12 +47,12 @@ function extractS3Key(value) {
 }
 
 // Solo se aceptan fotos subidas a la carpeta de borradores de mueble
-function snapshotKeyOrEmpty(value) {
+export function snapshotKeyOrEmpty(value) {
   const key = extractS3Key(value)
   return key && key.startsWith(SNAPSHOT_PREFIX) ? key : ''
 }
 
-const scopeFits = (scope, outdoor) => (scope || 'both') === 'both' || (outdoor ? scope === 'exterior' : scope === 'interior')
+export const scopeFits = (scope, outdoor) => (scope || 'both') === 'both' || (outdoor ? scope === 'exterior' : scope === 'interior')
 
 const finishSnapshot = (f) => ({
   key: f.key, name: f.name, kind: f.kind, colorHex: f.colorHex || '', textureUrl: f.textureUrl || '',
@@ -72,10 +72,10 @@ export function resolveItemColors(design, requested) {
     })
 }
 
-const NOT_AVAILABLE = 'Algo de tu diseño ya no está disponible. Recarga la página e intenta de nuevo.'
+export const NOT_AVAILABLE = 'Algo de tu diseño ya no está disponible. Recarga la página e intenta de nuevo.'
 
 /** Resuelve y valida el espacio completo contra el catálogo (VISION.md Parte 3, §30). */
-async function resolveSpace(spaceInput) {
+export async function resolveSpace(spaceInput) {
   const ambient = await Ambient.findOne({ key: spaceInput.ambientKey, available: true })
   if (!ambient) throw new Error(NOT_AVAILABLE)
   const layout = await WallType.findOne({ key: spaceInput.layoutKey, available: true })
